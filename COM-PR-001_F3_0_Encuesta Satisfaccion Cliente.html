@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Encuesta de Satisfacción del Cliente | LUMAT SAC</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            lumat: {
+              navy: '#0f2537',
+              slate: '#1e3a5f',
+              teal: '#0d9488',
+              tealLight: '#14b8a6',
+              ice: '#f0fdfa',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilos base y transiciones suaves */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Botones de escala Likert */
+    .likert-btn {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .likert-btn:hover {
+      transform: translateY(-1px);
+    }
+    .likert-btn.selected-1 { background-color: #dc2626; color: #fff; border-color: #dc2626; box-shadow: 0 2px 6px rgba(220,38,38,0.28); }
+    .likert-btn.selected-2 { background-color: #ea580c; color: #fff; border-color: #ea580c; box-shadow: 0 2px 6px rgba(234,88,12,0.28); }
+    .likert-btn.selected-3 { background-color: #ca8a04; color: #fff; border-color: #ca8a04; box-shadow: 0 2px 6px rgba(202,138,4,0.28); }
+    .likert-btn.selected-4 { background-color: #0d9488; color: #fff; border-color: #0d9488; box-shadow: 0 2px 6px rgba(13,148,136,0.28); }
+    .likert-btn.selected-5 { background-color: #0f766e; color: #fff; border-color: #0f766e; box-shadow: 0 2px 6px rgba(15,118,110,0.28); }
+    .likert-btn.selected-na { background-color: #475569; color: #fff; border-color: #475569; }
+
+    /* Botones NPS */
+    .nps-btn {
+      transition: all 0.15s ease;
+    }
+    .nps-btn.nps-detractor { background-color: #dc2626; color: #fff; border-color: #dc2626; }
+    .nps-btn.nps-passive { background-color: #d97706; color: #fff; border-color: #d97706; }
+    .nps-btn.nps-promoter { background-color: #0d9488; color: #fff; border-color: #0d9488; }
+
+    /* Lienzo de firma */
+    #signatureCanvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: linear-gradient(transparent 95%, #cbd5e1 95%);
+      background-size: 100% 36px;
+    }
+
+    /* Estilos de impresión optimizados para 1 sola página limpia */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm 10mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        font-size: 10px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 6px !important;
+        padding: 8px 10px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .print-header-grid {
+        margin-bottom: 6px !important;
+      }
+      .print-compact-row {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+      }
+      .likert-btn, .nps-btn {
+        box-shadow: none !important;
+        transform: none !important;
+      }
+      input, textarea {
+        border: 1px solid #94a3b8 !important;
+        background: #fff !important;
+        padding: 3px 6px !important;
+        font-size: 10px !important;
+      }
+      #signatureCanvas {
+        height: 70px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:py-6 sm:px-6 lg:px-8">
+
+  <!-- Contenedor Principal -->
+  <div class="print-container max-w-5xl mx-auto">
+
+    <!-- Barra de acciones superior (solo pantalla) -->
+    <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
+      <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-teal-500 animate-pulse"></span>
+        <span>Formulario digital interactivo · <strong class="text-slate-800">COM-PR-001_F3</strong></span>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span id="completionBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+          Progreso: 0/8 criterios
+        </span>
+      </div>
+    </div>
+
+    <!-- Documento Controlado -->
+    <form id="surveyForm" class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden print-container" novalidate>
+
+      <!-- ENCABEZADO DE DOCUMENTO CONTROLADO -->
+      <header class="print-header-grid border-b-2 border-lumat-navy">
+        <div class="grid grid-cols-1 md:grid-cols-12">
+          <!-- Logo Corporativo LUMAT -->
+          <div class="md:col-span-3 flex items-center justify-center p-4 bg-slate-50/70 md:border-r border-slate-300 border-b md:border-b-0">
+            <!-- Logotipo SVG incrustado (autónomo, no requiere archivos externos) -->
+            <svg viewBox="0 0 260 190" class="max-h-16 sm:max-h-20 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo LUMAT">
+              <!-- Parte azul izquierda (forma L estilizada) -->
+              <path d="M84 22 L106 11 L106 90 L127 72 L147 86 L147 110 L84 110 Z" fill="#009de0" />
+              <!-- Parte amarilla derecha (arco/media luna) -->
+              <path d="M114 14 A54 54 0 0 1 171 98 L171 89 L147 72 L127 72 L127 16 L114 14 Z" fill="#ffc20e" />
+              <!-- Texto LUMAT -->
+              <g fill="#000000">
+                <!-- L -->
+                <path d="M11 124 H25 V165 H48 V177 H11 Z" />
+                <!-- U -->
+                <path d="M51 124 H66 V158 C66 164 69 167 74 167 C79 167 82 164 82 158 V124 H97 V158 C97 171 88 179 74 179 C60 179 51 171 51 158 Z" />
+                <!-- M -->
+                <path d="M107 124 H126 L136 155 L146 124 H165 V177 H151 V144 L141 177 H131 L121 144 V177 H107 Z" />
+                <!-- A estilizada sin barra horizontal -->
+                <path d="M190 124 H204 L222 177 H207 L197 142 L187 177 H172 Z" />
+                <!-- T -->
+                <path d="M219 124 H256 V137 H245 V177 H230 V137 H219 Z" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Título Central -->
+          <div class="md:col-span-6 flex flex-col items-center justify-center text-center p-4 md:border-r border-slate-300 border-b md:border-b-0">
+            <p class="text-[10px] uppercase tracking-[0.2em] text-lumat-teal font-bold mb-1">Sistema de Gestión de Calidad</p>
+            <h1 class="text-lg sm:text-xl font-extrabold text-lumat-navy tracking-tight leading-snug">
+              ENCUESTA DE SATISFACCIÓN DEL CLIENTE
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Su opinión nos ayuda a mejorar continuamente nuestros proyectos y servicios</p>
+          </div>
+
+          <!-- Bloque de Metadatos -->
+          <div class="md:col-span-3 text-[11px] bg-slate-50/40">
+            <div class="grid grid-cols-2 border-b border-slate-300">
+              <div class="px-3 py-1.5 font-semibold text-slate-600 border-r border-slate-300">Página:</div>
+              <div class="px-3 py-1.5 font-semibold text-slate-700">1 de 1</div>
+            </div>
+            <div class="grid grid-cols-2 border-b border-slate-300">
+              <div class="px-3 py-1.5 font-semibold text-slate-600 border-r border-slate-300">Versión:</div>
+              <div class="px-3 py-1.5 font-bold text-lumat-navy">0</div>
+            </div>
+            <div class="grid grid-cols-2 border-b border-slate-300">
+              <div class="px-3 py-1.5 font-semibold text-slate-600 border-r border-slate-300">Código:</div>
+              <div class="px-3 py-1.5 font-bold text-lumat-navy">COM-PR-001_F3</div>
+            </div>
+            <div class="px-3 py-1.5 text-left bg-lumat-navy text-white font-bold tracking-wider text-[10px] uppercase">
+              Documento Controlado
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Cuerpo del Formulario -->
+      <div class="p-4 sm:p-6 space-y-5">
+
+        <!-- SECCIÓN 1: DATOS GENERALES -->
+        <section class="print-card border border-slate-200 rounded-xl p-4 sm:p-5 bg-slate-50/40">
+          <div class="flex items-center gap-2 mb-3.5 pb-2 border-b border-slate-200">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-lumat-navy text-white text-xs font-bold">1</span>
+            <h2 class="text-sm sm:text-base font-bold text-lumat-navy uppercase tracking-wide">Datos Generales</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <!-- Razón Social / Cliente -->
+            <div>
+              <label for="razonSocial" class="block text-xs font-semibold text-slate-700 mb-1">
+                Razón Social / Cliente <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="razonSocial"
+                name="razonSocial"
+                required
+                placeholder="Ej. Constructora e Inmobiliaria S.A.C."
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+              />
+            </div>
+
+            <!-- Proyecto / Servicio / Sede -->
+            <div>
+              <label for="proyecto" class="block text-xs font-semibold text-slate-700 mb-1">
+                Proyecto / Servicio / Sede <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="proyecto"
+                name="proyecto"
+                required
+                placeholder="Ej. Remodelación Sede Central Lima"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+              />
+            </div>
+
+            <!-- Nombre y Cargo del Contacto -->
+            <div>
+              <label for="contacto" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nombre y Cargo del Contacto / Evaluador <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="contacto"
+                name="contacto"
+                required
+                placeholder="Ej. Ing. Carlos Mendoza – Jefe de Proyectos"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+              />
+            </div>
+
+            <!-- Correo y Fecha -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="correo" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Correo Electrónico <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  id="correo"
+                  name="correo"
+                  required
+                  placeholder="nombre@empresa.com"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+                />
+              </div>
+
+              <div>
+                <label for="fechaEvaluacion" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Fecha de Evaluación <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  id="fechaEvaluacion"
+                  name="fechaEvaluacion"
+                  required
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+                />
+              </div>
+            </div>
+
+            <!-- Número OC / OS -->
+            <div>
+              <label for="numeroOC" class="block text-xs font-semibold text-slate-700 mb-1">
+                Número OC / OS
+              </label>
+              <input
+                type="text"
+                id="numeroOC"
+                name="numeroOC"
+                placeholder="Ej. OC-2026-00123 / OS-0045"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+              />
+            </div>
+
+            <!-- Fecha OC / OS -->
+            <div>
+              <label for="fechaOC" class="block text-xs font-semibold text-slate-700 mb-1">
+                Fecha OC / OS
+              </label>
+              <input
+                type="date"
+                id="fechaOC"
+                name="fechaOC"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 2: EVALUACIÓN DE SATISFACCIÓN -->
+        <section class="print-card border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-lumat-navy text-white text-xs font-bold">2</span>
+              <h2 class="text-sm sm:text-base font-bold text-lumat-navy uppercase tracking-wide">Evaluación de Satisfacción</h2>
+            </div>
+            <div class="text-[10px] sm:text-xs text-slate-500 flex flex-wrap gap-x-2 gap-y-0.5">
+              <span><strong>1:</strong> Malo</span>
+              <span><strong>2:</strong> Regular</span>
+              <span><strong>3:</strong> Bueno</span>
+              <span><strong>4:</strong> Muy Bueno</span>
+              <span><strong>5:</strong> Excelente</span>
+              <span><strong>N/A:</strong> No aplica</span>
+            </div>
+          </div>
+
+          <!-- Lista de criterios agrupados generada por JS -->
+          <div id="criteriaList" class="space-y-4"></div>
+
+          <!-- Resumen de puntuación en tiempo real -->
+          <div class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-baseline gap-2">
+                <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Promedio General:</span>
+                <span id="averageScore" class="text-xl font-extrabold text-lumat-navy">0.00</span>
+                <span class="text-xs text-slate-400">/ 5.00</span>
+              </div>
+              <span id="satisfactionLabel" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">
+                Sin calificar
+              </span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="satisfactionBar" class="h-full bg-slate-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <p id="scoreDetails" class="text-[11px] text-slate-600 mt-2">
+              Puntaje total: 0 | Criterios evaluados: 0 de 8 (0 N/A) | Satisfacción: 0%
+            </p>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 3: ÍNDICE DE RECOMENDACIÓN -->
+        <section class="print-card border border-slate-200 rounded-xl p-4 sm:p-5 bg-slate-50/40 space-y-4">
+          <div class="flex items-center gap-2 pb-2 border-b border-slate-200">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-lumat-navy text-white text-xs font-bold">3</span>
+            <h2 class="text-sm sm:text-base font-bold text-lumat-navy uppercase tracking-wide">Índice de Recomendación</h2>
+          </div>
+
+          <!-- Pregunta 1: Recompra -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <p class="text-xs sm:text-sm font-medium text-slate-700">
+                1. ¿Qué tan probable es que adquiera nuevamente los servicios de <strong>LUMAT SAC</strong>?
+              </p>
+              <span id="repurchaseBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">
+                Sin seleccionar
+              </span>
+            </div>
+            <!-- Botones 0 al 10 -->
+            <div id="repurchaseScale" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+              <!-- Generados por JS -->
+            </div>
+          </div>
+
+          <!-- Pregunta 2: Recomendación -->
+          <div class="pt-4 border-t border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <p class="text-xs sm:text-sm font-medium text-slate-700">
+                2. ¿Qué tan probable es que recomiende los servicios de <strong>LUMAT SAC</strong> a otra empresa o colega?
+              </p>
+              <span id="npsBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600">
+                Sin seleccionar
+              </span>
+            </div>
+            <!-- Botones 0 al 10 -->
+            <div id="npsScale" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+              <!-- Generados por JS -->
+            </div>
+          </div>
+
+          <!-- Clasificación visual -->
+          <div class="grid grid-cols-3 text-center text-[10px] sm:text-xs font-semibold gap-2 pt-1">
+            <div class="rounded-md bg-red-50 text-red-700 py-1 border border-red-200">0 – 6: Crítico</div>
+            <div class="rounded-md bg-amber-50 text-amber-700 py-1 border border-amber-200">7 – 8: Neutral</div>
+            <div class="rounded-md bg-teal-50 text-teal-800 py-1 border border-teal-200">9 – 10: Impulsador</div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 4: COMENTARIOS, SUGERENCIAS Y FIRMA DIGITAL -->
+        <section class="print-card border border-slate-200 rounded-xl p-4 sm:p-5">
+          <div class="flex items-center gap-2 mb-3 pb-2 border-b border-slate-200">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-lumat-navy text-white text-xs font-bold">4</span>
+            <h2 class="text-sm sm:text-base font-bold text-lumat-navy uppercase tracking-wide">Comentarios, Sugerencias y Oportunidades de Mejora</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <!-- Área de texto -->
+            <div class="md:col-span-7">
+              <label for="comentarios" class="block text-xs font-semibold text-slate-700 mb-1">
+                Observaciones o sugerencias adicionales
+              </label>
+              <textarea
+                id="comentarios"
+                name="comentarios"
+                rows="4"
+                placeholder="Comparta sus observaciones, felicitaciones u oportunidades de mejora para nuestros próximos proyectos..."
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-lumat-teal focus:ring-2 focus:ring-teal-500/20 outline-none transition resize-y"
+              ></textarea>
+            </div>
+
+            <!-- Pad de Firma Digital -->
+            <div class="md:col-span-5">
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">
+                  Firma del Evaluador
+                </label>
+                <button
+                  type="button"
+                  id="clearSignatureBtn"
+                  class="no-print text-[11px] font-semibold text-teal-700 hover:text-teal-900 underline cursor-pointer"
+                >
+                  Limpiar firma
+                </button>
+              </div>
+              <div class="rounded-lg border border-slate-300 bg-slate-50 overflow-hidden relative">
+                <canvas id="signatureCanvas" class="w-full h-24 block"></canvas>
+                <span id="signatureHint" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                  Firme aquí con el mouse o dedo
+                </span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1 text-center">Conformidad de evaluación · LUMAT SAC</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mensaje de validación inline -->
+        <div id="formAlert" class="hidden no-print rounded-xl border border-amber-300 bg-amber-50 text-amber-800 px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-2">
+          <span id="formAlertText">Por favor complete los campos obligatorios marcados con *.</span>
+          <button type="button" onclick="hideAlert()" class="text-amber-700 font-bold text-base leading-none">&times;</button>
+        </div>
+
+        <!-- BOTONES DE ACCIÓN (Flujo Corporativo) -->
+        <div class="no-print pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-slate-200">
+          <button
+            type="button"
+            id="resetBtn"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 active:scale-[0.98] transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Limpiar Formulario
+          </button>
+
+          <button
+            type="button"
+            id="printBtn"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-lumat-navy text-white text-sm font-semibold hover:bg-lumat-slate shadow-sm active:scale-[0.98] transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            Previsualizar / Imprimir PDF
+          </button>
+        </div>
+
+        <!-- Nota informativa de envío -->
+        <div class="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs text-slate-700">
+          <strong class="text-lumat-navy">Nota:</strong> Luego de imprimir y/o generar el PDF enviarlo por correo a:
+          <a href="mailto:ayrton.yanayaco@lumatconstrucciones.com" class="font-semibold text-teal-800 hover:underline">ayrton.yanayaco@lumatconstrucciones.com</a>,
+          <a href="mailto:john.tito@lumatconstrucciones.com" class="font-semibold text-teal-800 hover:underline">john.tito@lumatconstrucciones.com</a> y
+          <a href="mailto:manuel.amancio@lumatconstrucciones.com" class="font-semibold text-teal-800 hover:underline">manuel.amancio@lumatconstrucciones.com</a>
+        </div>
+
+      </div>
+
+      <!-- Pie de página del documento -->
+      <footer class="bg-slate-50 border-t border-slate-200 px-4 py-2 text-center text-[10px] text-slate-500">
+        LUMAT SAC · Documento Controlado COM-PR-001_F3 · Versión: 0 · Prohibida su reproducción no autorizada - Autor: MAG
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal de Confirmación para Limpiar Formulario -->
+  <div id="confirmModal" class="hidden no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center flex-shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">¿Limpiar formulario?</h3>
+          <p class="text-xs text-slate-600 mt-1">Se borrarán todos los datos ingresados, calificaciones, comentarios y la firma digital.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancelResetBtn" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="confirmResetBtn" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-700 transition cursor-pointer">
+          Sí, limpiar todo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Criterios oficiales de la encuesta COM-PR-001_F3 agrupados por subgrupos
+    const criteriaGroups = [
+      {
+        title: 'SATISFACCIÓN DEL SERVICIO',
+        items: [
+          { id: 's1', num: 1, label: 'Cumplimiento de plazos y cronogramas establecidos.' },
+          { id: 's2', num: 2, label: 'Calidad técnica del servicio / obra ejecutada.' },
+          { id: 's3', num: 3, label: 'Cumplimiento en la entrega de documentos (Dossier Calidad, Dossier SST, Informes Reportes, Otros).' },
+          { id: 's4', num: 4, label: 'Desempeño en Seguridad, Salud Ocupacional y Medio Ambiente (SSOMA).' },
+          { id: 's5', num: 5, label: 'Atención post-venta / levantamiento de observaciones.' }
+        ]
+      },
+      {
+        title: 'ATENCIÓN DEL PERSONAL DE LUMAT SAC',
+        items: [
+          { id: 'p1', num: 1, label: 'Atención durante el servicio (Comunicación, coordinación y trato del personal).' },
+          { id: 'p2', num: 2, label: 'Disponibilidad y agilidad de atención.' },
+          { id: 'p3', num: 3, label: 'Tramitación de quejas y solución de problemas.' }
+        ]
+      }
+    ];
+
+    // Lista plana de los 8 criterios para validaciones y conteo
+    const criteria = criteriaGroups.flatMap(group => group.items);
+
+    const scaleLabels = {
+      1: 'Malo',
+      2: 'Regular',
+      3: 'Bueno',
+      4: 'Muy Bueno',
+      5: 'Excelente',
+      'NA': 'N/A'
+    };
+
+    // Estado del formulario
+    const state = {
+      ratings: {}, // { s1: 5, s2: 'NA', ... }
+      nps: null,
+      repurchase: null
+    };
+
+    // Elementos del DOM
+    const criteriaListEl = document.getElementById('criteriaList');
+    const npsScaleEl = document.getElementById('npsScale');
+    const repurchaseScaleEl = document.getElementById('repurchaseScale');
+    const averageScoreEl = document.getElementById('averageScore');
+    const satisfactionLabelEl = document.getElementById('satisfactionLabel');
+    const scoreDetailsEl = document.getElementById('scoreDetails');
+    const satisfactionBarEl = document.getElementById('satisfactionBar');
+    const completionBadgeEl = document.getElementById('completionBadge');
+    const npsBadgeEl = document.getElementById('npsBadge');
+    const repurchaseBadgeEl = document.getElementById('repurchaseBadge');
+    const fechaInput = document.getElementById('fechaEvaluacion');
+    const formAlert = document.getElementById('formAlert');
+    const formAlertText = document.getElementById('formAlertText');
+
+    // Fecha por defecto: hoy (zona local)
+    function setTodayDate() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const localDate = new Date(now.getTime() - offset * 60000);
+      fechaInput.value = localDate.toISOString().split('T')[0];
+    }
+
+    // Mostrar y ocultar alertas de validación
+    function showAlert(message) {
+      formAlertText.textContent = message;
+      formAlert.classList.remove('hidden');
+      formAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideAlert() {
+      formAlert.classList.add('hidden');
+    }
+
+    // Renderizar criterios Likert agrupados por subgrupos
+    function renderCriteria() {
+      criteriaListEl.innerHTML = '';
+      criteriaGroups.forEach(group => {
+        const groupWrapper = document.createElement('div');
+        groupWrapper.className = 'rounded-xl border border-slate-200 overflow-hidden bg-white';
+
+        const groupHeader = document.createElement('div');
+        groupHeader.className = 'bg-slate-100 border-b border-slate-200 px-3.5 py-2 text-xs font-bold text-lumat-navy tracking-wide uppercase';
+        groupHeader.textContent = group.title;
+        groupWrapper.appendChild(groupHeader);
+
+        const itemsContainer = document.createElement('div');
+        itemsContainer.className = 'divide-y divide-slate-200 px-3.5';
+
+        group.items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'print-compact-row py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5';
+
+          const labelDiv = document.createElement('div');
+          labelDiv.className = 'text-xs sm:text-sm font-medium text-slate-800 md:pr-4';
+          labelDiv.innerHTML = `<span class="text-lumat-teal font-bold mr-1.5">${item.num}.</span>${item.label}`;
+
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'flex items-center gap-1.5 flex-shrink-0';
+          btnGroup.setAttribute('role', 'group');
+          btnGroup.setAttribute('aria-label', item.label);
+
+          [1, 2, 3, 4, 5, 'NA'].forEach(val => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = val === 'NA' ? 'N/A' : String(val);
+            btn.title = scaleLabels[val];
+            btn.dataset.criterion = item.id;
+            btn.dataset.value = String(val);
+            btn.className = `likert-btn w-9 h-9 sm:w-10 sm:h-9 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:border-lumat-teal cursor-pointer`;
+            btn.addEventListener('click', () => selectRating(item.id, val));
+            btnGroup.appendChild(btn);
+          });
+
+          row.appendChild(labelDiv);
+          row.appendChild(btnGroup);
+          itemsContainer.appendChild(row);
+        });
+
+        groupWrapper.appendChild(itemsContainer);
+        criteriaListEl.appendChild(groupWrapper);
+      });
+    }
+
+    // Seleccionar calificación Likert
+    function selectRating(criterionId, value) {
+      state.ratings[criterionId] = value;
+
+      const buttons = document.querySelectorAll(`button[data-criterion="${criterionId}"]`);
+      buttons.forEach(btn => {
+        btn.classList.remove('selected-1', 'selected-2', 'selected-3', 'selected-4', 'selected-5', 'selected-na');
+        if (btn.dataset.value === String(value)) {
+          btn.classList.add(value === 'NA' ? 'selected-na' : `selected-${value}`);
+        }
+      });
+
+      updateSummary();
+      hideAlert();
+    }
+
+    // Actualizar resumen en tiempo real (excluye N/A)
+    function updateSummary() {
+      const totalCriteria = criteria.length;
+      const answeredKeys = Object.keys(state.ratings);
+      const answeredCount = answeredKeys.length;
+
+      completionBadgeEl.textContent = `Progreso: ${answeredCount}/${totalCriteria} criterios`;
+
+      let sum = 0;
+      let validCount = 0;
+      let naCount = 0;
+
+      answeredKeys.forEach(key => {
+        const val = state.ratings[key];
+        if (val === 'NA') {
+          naCount++;
+        } else {
+          sum += Number(val);
+          validCount++;
+        }
+      });
+
+      const avg = validCount > 0 ? sum / validCount : 0;
+      const pct = validCount > 0 ? Math.round((avg / 5) * 100) : 0;
+
+      averageScoreEl.textContent = avg.toFixed(2);
+      scoreDetailsEl.textContent = `Puntaje total: ${sum} | Criterios evaluados: ${validCount} de ${totalCriteria} (${naCount} N/A) | Satisfacción: ${pct}%`;
+      satisfactionBarEl.style.width = `${pct}%`;
+
+      if (validCount === 0) {
+        satisfactionLabelEl.textContent = naCount > 0 ? 'Solo N/A' : 'Sin calificar';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600';
+        satisfactionBarEl.className = 'h-full bg-slate-400 transition-all duration-300';
+      } else if (avg < 2) {
+        satisfactionLabelEl.textContent = 'Malo';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700';
+        satisfactionBarEl.className = 'h-full bg-red-600 transition-all duration-300';
+      } else if (avg < 3) {
+        satisfactionLabelEl.textContent = 'Regular';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-orange-100 text-orange-700';
+        satisfactionBarEl.className = 'h-full bg-orange-500 transition-all duration-300';
+      } else if (avg < 4) {
+        satisfactionLabelEl.textContent = 'Bueno';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        satisfactionBarEl.className = 'h-full bg-amber-500 transition-all duration-300';
+      } else if (avg < 4.5) {
+        satisfactionLabelEl.textContent = 'Muy Bueno';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
+        satisfactionBarEl.className = 'h-full bg-teal-500 transition-all duration-300';
+      } else {
+        satisfactionLabelEl.textContent = 'Excelente';
+        satisfactionLabelEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-900';
+        satisfactionBarEl.className = 'h-full bg-teal-700 transition-all duration-300';
+      }
+    }
+
+    // Renderizar escala de recomendación (0-10)
+    function renderNPS() {
+      npsScaleEl.innerHTML = '';
+      for (let i = 0; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(i);
+        btn.dataset.nps = String(i);
+        btn.className = 'nps-btn h-9 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:border-lumat-teal cursor-pointer';
+        btn.addEventListener('click', () => selectNPS(i));
+        npsScaleEl.appendChild(btn);
+      }
+
+      repurchaseScaleEl.innerHTML = '';
+      for (let i = 0; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(i);
+        btn.dataset.repurchase = String(i);
+        btn.className = 'nps-btn h-9 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:border-lumat-teal cursor-pointer';
+        btn.addEventListener('click', () => selectRepurchase(i));
+        repurchaseScaleEl.appendChild(btn);
+      }
+    }
+
+    // Seleccionar puntuación de recomendación
+    function selectNPS(score) {
+      state.nps = score;
+      const buttons = document.querySelectorAll('button[data-nps]');
+      buttons.forEach(btn => {
+        btn.classList.remove('nps-detractor', 'nps-passive', 'nps-promoter');
+        if (Number(btn.dataset.nps) === score) {
+          if (score <= 6) btn.classList.add('nps-detractor');
+          else if (score <= 8) btn.classList.add('nps-passive');
+          else btn.classList.add('nps-promoter');
+        }
+      });
+
+      if (score <= 6) {
+        npsBadgeEl.textContent = `${score}/10 · Crítico`;
+        npsBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700';
+      } else if (score <= 8) {
+        npsBadgeEl.textContent = `${score}/10 · Neutral`;
+        npsBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+      } else {
+        npsBadgeEl.textContent = `${score}/10 · Impulsador`;
+        npsBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
+      }
+      hideAlert();
+    }
+
+    // Seleccionar puntuación de recompra
+    function selectRepurchase(score) {
+      state.repurchase = score;
+      const buttons = document.querySelectorAll('button[data-repurchase]');
+      buttons.forEach(btn => {
+        btn.classList.remove('nps-detractor', 'nps-passive', 'nps-promoter');
+        if (Number(btn.dataset.repurchase) === score) {
+          if (score <= 6) btn.classList.add('nps-detractor');
+          else if (score <= 8) btn.classList.add('nps-passive');
+          else btn.classList.add('nps-promoter');
+        }
+      });
+
+      if (score <= 6) {
+        repurchaseBadgeEl.textContent = `${score}/10 · Crítico`;
+        repurchaseBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-700';
+      } else if (score <= 8) {
+        repurchaseBadgeEl.textContent = `${score}/10 · Neutral`;
+        repurchaseBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+      } else {
+        repurchaseBadgeEl.textContent = `${score}/10 · Impulsador`;
+        repurchaseBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800';
+      }
+      hideAlert();
+    }
+
+    // Validar campos mínimos antes de enviar
+    function validateForm() {
+      const requiredFields = [
+        { id: 'razonSocial', name: 'Razón Social / Cliente' },
+        { id: 'proyecto', name: 'Proyecto / Servicio / Sede' },
+        { id: 'contacto', name: 'Nombre y Cargo del Contacto' },
+        { id: 'correo', name: 'Correo Electrónico' },
+        { id: 'fechaEvaluacion', name: 'Fecha de Evaluación' }
+      ];
+
+      for (const f of requiredFields) {
+        const el = document.getElementById(f.id);
+        if (!el.value.trim()) {
+          showAlert(`Por favor complete el campo obligatorio: ${f.name}.`);
+          el.focus();
+          return false;
+        }
+      }
+
+      if (Object.keys(state.ratings).length < criteria.length) {
+        showAlert('Por favor califique los 8 criterios de la Sección 2 (o marque N/A según corresponda).');
+        return false;
+      }
+
+      if (state.nps === null || state.repurchase === null) {
+        showAlert('Por favor seleccione una puntuación del 0 al 10 en ambas preguntas de la Sección 3 (Índice de Recomendación).');
+        return false;
+      }
+
+      return true;
+    }
+
+    // Acción: Imprimir / PDF
+    document.getElementById('printBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Modal de confirmación para limpiar formulario
+    const confirmModal = document.getElementById('confirmModal');
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      document.getElementById('surveyForm').reset();
+      state.ratings = {};
+      state.nps = null;
+      state.repurchase = null;
+      document.querySelectorAll('.likert-btn').forEach(b => {
+        b.classList.remove('selected-1', 'selected-2', 'selected-3', 'selected-4', 'selected-5', 'selected-na');
+      });
+      document.querySelectorAll('.nps-btn').forEach(b => {
+        b.classList.remove('nps-detractor', 'nps-passive', 'nps-promoter');
+      });
+      npsBadgeEl.textContent = 'Sin seleccionar';
+      npsBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600';
+      repurchaseBadgeEl.textContent = 'Sin seleccionar';
+      repurchaseBadgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600';
+      setTodayDate();
+      updateSummary();
+      clearSignature();
+      hideAlert();
+      confirmModal.classList.add('hidden');
+    });
+
+    // Pad de Firma Digital (mouse + táctil)
+    const canvas = document.getElementById('signatureCanvas');
+    const ctx = canvas.getContext('2d');
+    const signatureHint = document.getElementById('signatureHint');
+    let isDrawing = false;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f2537';
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      isDrawing = true;
+      signatureHint.classList.add('hidden');
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endDraw() {
+      isDrawing = false;
+    }
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      signatureHint.classList.remove('hidden');
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+    document.getElementById('clearSignatureBtn').addEventListener('click', clearSignature);
+
+    // Inicialización
+    window.addEventListener('load', () => {
+      setTodayDate();
+      renderCriteria();
+      renderNPS();
+      updateSummary();
+      resizeCanvas();
+    });
+    window.addEventListener('resize', resizeCanvas);
+  </script>
+</body>
+</html>
